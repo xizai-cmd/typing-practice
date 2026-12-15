@@ -1,5 +1,6 @@
 .vscode/
 .DS_Store
 main
+main.exe
 data/settings.json
 data/users.json

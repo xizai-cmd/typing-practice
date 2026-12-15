@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -fsanitize=address,undefined -Ithird_party
+CXXFLAGS = -std=c++17 -Wall -Wextra -Ithird_party
 SRCS = $(wildcard src/*.cpp)
 
 main: $(SRCS) $(wildcard src/*.hpp)
@@ -9,4 +9,4 @@ run: main
 	./main
 
 clean:
-	rm -f main
+	rm -f main main.exe
