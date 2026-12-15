@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
-#include <utility>
+#include "types.hpp"
 
-std::pair<bool, std::pair<long long, double>> enterPractice(const std::string &text);
+bool enterPractice(Exercise &exercise);

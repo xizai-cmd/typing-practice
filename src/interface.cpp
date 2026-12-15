@@ -3,41 +3,87 @@
 #include <cctype>
 #include <termcolor/termcolor.hpp>
 
-char readOption(const std::initializer_list<std::pair<char, std::string>> &options) {
+size_t readOption(const std::string &title, const std::vector<std::string> &options, 
+                  const std::vector<std::string> &descriptions, bool allowExit) {
     enterRawMode();
-    clearScreen();
-    for (const auto &[optionKey, optionName] : options) {
-        std::cout << termcolor::on_bright_white << optionKey << '.' << termcolor::reset << ' ' << optionName << "\n";
-    }
+    size_t index = 0, page = 1, totalPages = (options.size() + PAGE_SIZE - 1) / PAGE_SIZE;
     while (true) {
-        const Key key = readKey();
-        for (const auto &[optionKey, optionName] : options) {
-            if (toChar(key) == optionKey) {
-                exitRawMode();
-                return optionKey;
+        clearScreen();
+        std::cout << termcolor::on_white << title << termcolor::reset;
+        if (allowExit) std::cout << termcolor::grey << "  Press ESC to exit" << termcolor::reset;
+        std::cout << "\n\n";
+
+        size_t start = (page - 1) * PAGE_SIZE, end = std::min(start + PAGE_SIZE, options.size());
+        for (size_t i = start; i < end; i++) {
+            std::cout << termcolor::grey << "[" << (i - start + 1) % 10 << "] " << termcolor::reset;
+            if (i == index) {
+                std::cout << termcolor::on_yellow;
+                std::cout << i + 1 << ". " << options[i];
+                std::cout << termcolor::reset;
+            } else {
+                std::cout << i + 1 << ". " << options[i];
             }
+            std::cout << "\n";
+        }
+        if (totalPages > 1) {
+            std::cout << '\n' << page << " / " << totalPages << '\n';
+        }
+        if (!descriptions.empty()) {
+            std::cout << "\n" << descriptions[index] << "\n";
+        }
+
+        const Key key = readKey();
+        if (isUpArrow(key)) {
+            if (index > 0) {
+                index--;
+                if (index < start) {
+                    page--;
+                }
+            }
+        } else if (isDownArrow(key)) {
+            if (index + 1 < options.size()) {
+                index++;
+                if (index >= end) {
+                    page++;
+                }
+            }
+        } else if (isLeftArrow(key)) {
+            if (page > 1) {
+                page--;
+                index -= PAGE_SIZE;
+            }
+        } else if (isRightArrow(key)) {
+            if (page < totalPages) {
+                page++;
+                index += PAGE_SIZE;
+                if (index >= options.size()) {
+                    index = options.size() - 1;
+                }
+            }
+        } else if (isdigit(toChar(key))) {
+            if (start + (toChar(key) - '0' + 9) % 10 < end) {
+                return start + (toChar(key) - '0' + 9) % 10;
+            }
+        } else if (toChar(key) == '\n') {
+            exitRawMode();
+            return index;
+        } else if (allowExit && isEscape(key)) {
+            exitRawMode();
+            return exitOption;
         }
     }
 }
 
-std::string readPassword() {
+size_t readOption(const std::string &title, const std::vector<std::string> &options, bool allowExit) {
+    return readOption(title, options, {}, allowExit);
+}
+
+void showMessage(const std::string &message) {
+    clearScreen();
+    std::cout << message << "\n";
+    std::cout << termcolor::grey << "Press any key to continue...\n" << termcolor::reset;
+    std::cout.flush();
     enterRawMode();
-    std::string password;
-    while (true) {
-        const Key key = readKey();
-        if (isBackspace(key)) {
-            if (!password.empty()) {
-                password.pop_back();
-                std::cout << "\b \b";
-                std::cout.flush();
-            }
-        } else if (toChar(key) == '\n') {
-            exitRawMode();
-            return password;
-        } else if (isgraph(toChar(key))) {
-            password += toChar(key);
-            std::cout << "*";
-            std::cout.flush();
-        }
-    }
+    readKey();
+    exitRawMode();
 }

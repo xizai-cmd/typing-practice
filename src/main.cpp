@@ -1,0 +1,245 @@
+#include "types.hpp"
+#include "terminal.hpp"
+#include "interface.hpp"
+#include "practice.hpp"
+#include "storage.hpp"
+#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <iomanip>
+#include <cctype>
+#include <random>
+#include <algorithm>
+#include <chrono>
+#include <termcolor/termcolor.hpp>
+
+std::mt19937 rng(std::chrono::steady_clock::now().time_since_epoch().count());
+
+int main() {
+    loadSettings();
+    std::vector<User> users = loadUsers();
+    User *user = nullptr;
+    
+    while (true) {
+        size_t option = readOption("ENTRANCE", {"Select User", "Enter User Name", "Exit"}, false);
+        clearScreen();
+        if (option == 0) {
+            std::vector<std::string> userNames;
+            std::vector<std::string> userDetails;
+            for (const auto &u : users) {
+                userNames.push_back(u.name);
+                size_t sentencesPracticed = 0, paragraphsPracticed = 0;
+                for (const auto &s : u.sentences) {
+                    if (s.practiced) sentencesPracticed++;
+                }
+                for (const auto &p : u.paragraphs) {
+                    if (p.practiced) paragraphsPracticed++;
+                }
+                userDetails.push_back("Sentences: " + std::to_string(sentencesPracticed) + " / " + std::to_string(u.sentences.size())
+                    + "\nParagraphs: " + std::to_string(paragraphsPracticed) + " / " + std::to_string(u.paragraphs.size()));
+            }
+            size_t userIndex = readOption("SELECT USER", userNames, userDetails);
+            if (userIndex == exitOption) {
+                continue;
+            }
+            user = &users[userIndex];
+        } else if (option == 1) {
+            std::cout << "Enter User Name: ";
+            std::string name;
+            std::getline(std::cin, name);
+            for (auto &u : users) {
+                if (u.name == name) {
+                    user = &u;
+                    break;
+                }
+            }
+            if (user == nullptr) {
+                std::cout << "Do you want to create a new user with this name? (Y/n): ";
+                std::string response;
+                std::getline(std::cin, response);
+                if (response != "n" && response != "N") {
+                    users.push_back(createUser(name));
+                    user = &users.back();
+                    saveUsers(users);
+                } else {
+                    continue;
+                }
+            } else {
+                size_t sentencesPracticed = 0, paragraphsPracticed = 0;
+                for (const auto &s : user->sentences) {
+                    if (s.practiced) sentencesPracticed++;
+                }
+                for (const auto &p : user->paragraphs) {
+                    if (p.practiced) paragraphsPracticed++;
+                }
+                clearScreen();
+                std::cout << "Name: " << user->name << "\n";
+                std::cout << "Sentences: " << sentencesPracticed << " / " << user->sentences.size() << "\n";
+                std::cout << "Paragraphs: " << paragraphsPracticed << " / " << user->paragraphs.size() << "\n";
+                std::cout << "\nSelect this user? (Y/n): ";
+                std::string response;
+                std::getline(std::cin, response);
+                if (response == "n" || response == "N") {
+                    user = nullptr;
+                    continue;
+                }
+            }
+        } else if (option == 2) {
+            return 0;
+        }
+        break;
+    }
+
+    auto enterExerciseBank = [&](std::vector<Exercise> &exercises, const std::string &title) -> void {
+        std::string titleLower = title, titleUpper = title;
+        for (auto &c : titleLower) c = tolower(c);
+        for (auto &c : titleUpper) c = toupper(c);
+
+        while (true) {
+            size_t option = readOption(titleUpper, {"Practice in Order", "Practice Randomly", "Select", "Manage"});
+            clearScreen();
+            if (option == 0) {
+                size_t index = 0;
+                while (index < exercises.size() && exercises[index].practiced) {
+                    index++;
+                }
+                if (index == exercises.size()) {
+                    if (exercises.empty()) {
+                        showMessage("No " + titleLower + " available.\n");
+                    } else {
+                        showMessage("All " + titleLower + " have been practiced.\n");
+                    }
+                    continue;
+                }
+                if (enterPractice(exercises[index])) {
+                    user->practiced = true;
+                    user->lastPracticedTitle = exercises[index].title;
+                    user->lastPracticedRecord = exercises[index].lastRecord;
+                    saveUsers(users);
+                }
+                return;
+            } else if (option == 1) {
+                std::vector<size_t> indices;
+                for (size_t i = 0; i < exercises.size(); i++) {
+                    if (!exercises[i].practiced) {
+                        indices.push_back(i);
+                    }
+                }
+                if (indices.empty()) {
+                    if (exercises.empty()) {
+                        showMessage("No " + titleLower + " available.\n");
+                    } else {
+                        showMessage("All " + titleLower + " have been practiced.\n");
+                    }
+                    continue;
+                }
+                size_t index = indices[std::uniform_int_distribution<size_t>(0, indices.size() - 1)(rng)];
+                if (enterPractice(exercises[index])) {
+                    user->practiced = true;
+                    user->lastPracticedTitle = exercises[index].title;
+                    user->lastPracticedRecord = exercises[index].lastRecord;
+                    saveUsers(users);
+                }
+                return;
+            } else if (option == 2) {
+                if (exercises.empty()) {
+                    showMessage("No " + titleLower + " available.\n");
+                    continue;
+                }
+
+                std::vector<std::string> titles, descriptions;
+                for (const auto &e : exercises) {
+                    titles.push_back(e.title);
+
+                    std::stringstream ss;
+                    if (e.practiced) {
+                        ss << "Last Record: " << e.lastRecord.timeInSeconds << "s, "
+                           << std::fixed << std::setprecision(2) << e.lastRecord.accuracy * 100.0 << "%";
+                    } else {
+                        ss << "Not practiced yet.";
+                    }
+                    ss << "\n\nPreview:\n" << e.text.substr(0, 100) << (e.text.size() > 100 ? "..." : "");
+                    descriptions.push_back(ss.str());
+                }
+                size_t option = readOption("SELECT " + titleUpper, titles, descriptions);
+                if (option == exitOption) {
+                    continue;
+                }
+                if (enterPractice(exercises[option])) {
+                    user->practiced = true;
+                    user->lastPracticedTitle = exercises[option].title;
+                    user->lastPracticedRecord = exercises[option].lastRecord;
+                    saveUsers(users);
+                }
+                return;
+            } else if (option == 3) {
+                while (true) {
+                    std::vector<std::string> options = {"ADD"};
+                    for (size_t i = 0; i < exercises.size(); i++) {
+                        options.push_back("DELETE: " + exercises[i].title);
+                    }
+                    size_t option = readOption("MANAGE " + titleUpper, options);
+                    clearScreen();
+                    if (option == exitOption) {
+                        break;
+                    } else if (option == 0) {
+                        std::cout << "Enter title: ";
+                        std::string newTitle;
+                        std::getline(std::cin, newTitle);
+                        std::cout << "Enter text:\n";
+                        std::string newText;
+                        std::getline(std::cin, newText);
+                        exercises.emplace_back(newTitle, newText);
+                    } else {
+                        std::cout << "Are you sure you want to delete \"" << exercises[option - 1].title << "\"? (y/N): ";
+                        std::string response;
+                        std::getline(std::cin, response);
+                        if (response != "y" && response != "Y") {
+                            continue;
+                        }
+                        exercises.erase(exercises.begin() + option - 1);
+                    }
+                }
+                saveUsers(users);
+            } else if (option == exitOption) {
+                return;
+            }
+        }
+    };
+
+    while (true) {
+        size_t option = readOption("MENU", {"Sentence Bank", "Paragraph Bank", "View Statistics", "Exit"}, false);
+        clearScreen();
+        if (option == 0) {
+            enterExerciseBank(user->sentences, "Sentences");
+        } else if (option == 1) {
+            enterExerciseBank(user->paragraphs, "Paragraphs");
+        } else if (option == 2) {
+            size_t sentencesPracticed = 0, paragraphsPracticed = 0;
+            for (const auto &s : user->sentences) {
+                if (s.practiced) sentencesPracticed++;
+            }
+            for (const auto &p : user->paragraphs) {
+                if (p.practiced) paragraphsPracticed++;
+            }
+            std::stringstream ss;
+            ss << termcolor::colorize << termcolor::on_white << "STATISTICS" << termcolor::reset << "\n\n";
+            ss << "User: " << user->name << "\n\n";
+            ss << "Sentences: " << sentencesPracticed << " / " << user->sentences.size() << "\n";
+            ss << "Paragraphs: " << paragraphsPracticed << " / " << user->paragraphs.size() << "\n\n";
+            if (user->practiced) {
+                ss << "Last Practiced: " << user->lastPracticedTitle << "\n";
+                ss << "- Time: " << user->lastPracticedRecord.timeInSeconds << "s\n";
+                ss << "- Accuracy: " << std::fixed << std::setprecision(2) << user->lastPracticedRecord.accuracy * 100.0 << "%\n";
+            } else {
+                ss << "No practice records yet.\n";
+            }
+            showMessage(ss.str());
+        } else if (option == 3) {
+            break;
+        }
+    }
+
+    return 0;
+}

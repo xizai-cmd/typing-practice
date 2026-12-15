@@ -61,7 +61,8 @@ struct EscapeSequence {
         return standalone;
     }
 
-    void consume(int byte) {
+    // Returns the recognized key when the sequence completes, or 0 otherwise.
+    Key consume(int byte) {
         if (stage == Stage::prefix) {
             if (byte == '[') {
                 stage = Stage::csiStart;
@@ -70,19 +71,53 @@ struct EscapeSequence {
             } else {
                 // An Alt-key combination also starts with Escape.
                 finish();
-                return;
+                return 0;
             }
-        } else if (stage == Stage::csiStart && byte == '[') {
-            // Linux virtual consoles use ESC [[ A through ESC [[ E for F1–F5.
-            stage = Stage::linuxFunctionKey;
-        } else if (stage == Stage::linuxFunctionKey || byte < 0x20 || byte >= 0x40) {
+        } else if (stage == Stage::csiStart) {
+            if (byte == '[') {
+                // Linux virtual consoles use ESC [[ A through ESC [[ E for F1–F5.
+                stage = Stage::linuxFunctionKey;
+            } else if (byte < 0x20 || byte >= 0x40) {
+                return finishFinal(byte);
+            } else {
+                stage = Stage::parameters;
+            }
+        } else if (stage == Stage::linuxFunctionKey) {
             finish();
-            return;
+            return 0;
+        } else if (stage == Stage::parameters) {
+            if (byte < 0x20 || byte >= 0x40) {
+                return finishFinal(byte);
+            }
         } else {
-            stage = Stage::parameters;
+            return 0;
         }
 
         deadline = InputClock::now() + byteTimeout;
+        return 0;
+    }
+
+private:
+    Key finishFinal(int byte) {
+        Key key = 0;
+        switch (byte) {
+        case 'A':
+            key = keyUp;
+            break;
+        case 'B':
+            key = keyDown;
+            break;
+        case 'C':
+            key = keyRight;
+            break;
+        case 'D':
+            key = keyLeft;
+            break;
+        default:
+            break;
+        }
+        *this = {};
+        return key;
     }
 };
 
@@ -290,11 +325,33 @@ Key readKey(int timeoutMs) {
         }
 
         const auto &event = record.Event.KeyEvent;
-        const auto key = static_cast<Key>(event.uChar.UnicodeChar);
-        if (key == 0 || key > 0x7f || event.wRepeatCount == 0) {
+        if (event.wRepeatCount == 0) {
             continue;
         }
-        inputMode.repeatedKey = normalizeKey(key);
+
+        Key key = 0;
+        switch (event.wVirtualKeyCode) {
+        case VK_UP:
+            key = keyUp;
+            break;
+        case VK_DOWN:
+            key = keyDown;
+            break;
+        case VK_LEFT:
+            key = keyLeft;
+            break;
+        case VK_RIGHT:
+            key = keyRight;
+            break;
+        default:
+            key = static_cast<Key>(event.uChar.UnicodeChar);
+            if (key == 0 || key > 0x7f) {
+                continue;
+            }
+            key = normalizeKey(key);
+            break;
+        }
+        inputMode.repeatedKey = key;
         inputMode.remainingRepeats = event.wRepeatCount - 1;
         return inputMode.repeatedKey;
     }
@@ -319,7 +376,10 @@ Key readKey(int timeoutMs) {
             return escape.finish() ? '\x1b' : 0;
         }
         if (escape.deadline != noDeadline) {
-            escape.consume(byte);
+            const Key key = escape.consume(byte);
+            if (key != 0) {
+                return key;
+            }
             continue;
         }
         if (byte == 0 || byte > 0x7f) {
@@ -341,6 +401,26 @@ bool isBackspace(Key key) {
 
 bool isEscape(Key key) {
     return key == '\x1b';
+}
+
+bool isArrowKey(Key key) {
+    return isUpArrow(key) || isDownArrow(key) || isLeftArrow(key) || isRightArrow(key);
+}
+
+bool isUpArrow(Key key) {
+    return key == keyUp;
+}
+
+bool isDownArrow(Key key) {
+    return key == keyDown;
+}
+
+bool isLeftArrow(Key key) {
+    return key == keyLeft;
+}
+
+bool isRightArrow(Key key) {
+    return key == keyRight;
 }
 
 char toChar(Key key) {

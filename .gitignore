@@ -1,4 +1,5 @@
 .vscode/
 .DS_Store
-demo
 main
+data/settings.json
+data/users.json
