@@ -64,7 +64,7 @@ User createUser(const std::string &name) {
     user.name = name;
     std::ifstream in("data/exercises.json");
     if (!in.is_open()) {
-        std::cout << termcolor::red << "Missing data/exercise.json\n" << termcolor::reset;
+        std::cout << termcolor::red << "Missing data/exercises.json\n" << termcolor::reset;
         return user;
     }
     json j;

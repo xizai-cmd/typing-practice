@@ -9,13 +9,21 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
     size_t index = 0, page = 1, totalPages = (options.size() + PAGE_SIZE - 1) / PAGE_SIZE;
     while (true) {
         clearScreen();
-        std::cout << termcolor::on_white << title << termcolor::reset;
-        if (allowExit) std::cout << termcolor::grey << "  Press ESC to exit" << termcolor::reset;
+        std::cout << termcolor::on_white << title << termcolor::reset << "\n";
+        std::cout << "Up/Down: Move    ";
+        if (totalPages > 1) {
+            std::cout << "Left/Right: Page    ";
+        }
+        std::cout << "Enter: Select    ";
+        std::cout << "Number: Quick Select    ";
+        if (allowExit) {
+            std::cout << termcolor::blue << "ESC: Back" << termcolor::reset;
+        }
         std::cout << "\n\n";
 
         size_t start = (page - 1) * PAGE_SIZE, end = std::min(start + PAGE_SIZE, options.size());
         for (size_t i = start; i < end; i++) {
-            std::cout << termcolor::grey << "[" << (i - start + 1) % 10 << "] " << termcolor::reset;
+            std::cout << termcolor::bright_grey << "[" << (i - start + 1) % 10 << "] " << termcolor::reset;
             if (i == index) {
                 std::cout << termcolor::on_yellow;
                 std::cout << i + 1 << ". " << options[i];
@@ -61,8 +69,11 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
                 }
             }
         } else if (isdigit(toChar(key))) {
-            if (start + (toChar(key) - '0' + 9) % 10 < end) {
-                return start + (toChar(key) - '0' + 9) % 10;
+            const size_t offset = static_cast<size_t>((toChar(key) - '0' + 9) % 10);
+
+            if (start + offset < end) {
+                exitRawMode();
+                return start + offset;
             }
         } else if (toChar(key) == '\n') {
             exitRawMode();
@@ -78,13 +89,15 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
     return readOption(title, options, {}, allowExit);
 }
 
+
+
 void showMessage(const std::string &message, const std::string &title) {
     clearScreen();
     if (!title.empty()) {
         std::cout << termcolor::on_white << title << termcolor::reset << "\n\n";
     }
     std::cout << message << "\n";
-    std::cout << termcolor::grey << "Press any key to continue...\n" << termcolor::reset;
+    std::cout << termcolor::bright_grey << "Press any key to continue...\n" << termcolor::reset;
     std::cout.flush();
     enterRawMode();
     readKey();

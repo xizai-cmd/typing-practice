@@ -10,6 +10,7 @@ inline size_t PAGE_SIZE = 5;
 struct Record {
     long long timeInSeconds = 0;
     double accuracy = 0.0;
+    double speed = 0.0;
 };
 
 struct Exercise {
@@ -34,7 +35,7 @@ struct User {
     ExerciseBank sentences, paragraphs;
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Record, timeInSeconds, accuracy)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Record, timeInSeconds, accuracy, speed)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Exercise, title, text, practiced, lastRecord)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ExerciseBank, exercises, practiced, lastPracticedTitle, lastPracticedRecord)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(User, name, sentences, paragraphs)

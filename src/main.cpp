@@ -20,7 +20,7 @@ int main() {
     loadSettings();
     std::vector<User> users = loadUsers();
     User *user = nullptr;
-    
+
     while (true) {
         size_t option = readOption("ENTRANCE", {"Select User", "Enter User Name", "Exit"}, false);
         clearScreen();
@@ -124,6 +124,7 @@ int main() {
                     bank.lastPracticedTitle = exercises[index].title;
                     bank.lastPracticedRecord = exercises[index].lastRecord;
                     saveUsers(users);
+                    showPracticeResult(exercises[index]);
                 }
                 return;
             } else if (option == 1) {
@@ -147,6 +148,7 @@ int main() {
                     bank.lastPracticedTitle = exercises[index].title;
                     bank.lastPracticedRecord = exercises[index].lastRecord;
                     saveUsers(users);
+                    showPracticeResult(exercises[index]);
                 }
                 return;
             } else if (option == 2) {
@@ -162,22 +164,24 @@ int main() {
                     std::stringstream ss;
                     if (e.practiced) {
                         ss << "Last Record: " << e.lastRecord.timeInSeconds << "s, "
-                           << std::fixed << std::setprecision(2) << e.lastRecord.accuracy * 100.0 << "%";
+                           << std::fixed << std::setprecision(2) << e.lastRecord.accuracy * 100.0 << "%"
+                           << ", " << std::fixed << std::setprecision(2) << e.lastRecord.speed << " chars/s";
                     } else {
                         ss << "Not practiced yet.";
                     }
                     ss << "\n\nPreview:\n" << e.text.substr(0, 100) << (e.text.size() > 100 ? "..." : "");
                     descriptions.push_back(ss.str());
                 }
-                size_t option = readOption("SELECT " + titleUpper, titles, descriptions);
-                if (option == exitOption) {
+                size_t index = readOption("SELECT " + titleUpper, titles, descriptions);
+                if (index == exitOption) {
                     continue;
                 }
-                if (enterPractice(exercises[option])) {
+                if (enterPractice(exercises[index])) {
                     bank.practiced = true;
-                    bank.lastPracticedTitle = exercises[option].title;
-                    bank.lastPracticedRecord = exercises[option].lastRecord;
+                    bank.lastPracticedTitle = exercises[index].title;
+                    bank.lastPracticedRecord = exercises[index].lastRecord;
                     saveUsers(users);
+                    showPracticeResult(exercises[index]);
                 }
                 return;
             } else if (option == 3) {
@@ -187,27 +191,53 @@ int main() {
                     for (size_t i = 0; i < exercises.size(); i++) {
                         options.push_back("DELETE: " + exercises[i].title);
                     }
-                    size_t option = readOption("MANAGE " + titleUpper, options);
+                    size_t manageOption = readOption("MANAGE " + titleUpper, options);
                     clearScreen();
-                    if (option == exitOption) {
+                    if (manageOption == exitOption) {
                         break;
-                    } else if (option == 0) {
-                        std::cout << "Enter title: ";
+                    } else if (manageOption == 0) {
+                        std::cout << "Enter title (\"Untitled\" by default): ";
                         std::string newTitle;
                         std::getline(std::cin, newTitle);
-                        std::cout << "Enter text:\n";
+                        if (newTitle.empty()) {
+                            newTitle = "Untitled";
+                        }
+
                         std::string newText;
-                        std::getline(std::cin, newText);
+                        while (true) {
+                            std::cout << "Enter text:\n";
+                            std::getline(std::cin, newText);
+
+                            if (newText.empty()) {
+                                std::cout << "Text cannot be empty. Please enter again.\n";
+                                continue;
+                            }
+
+                            bool hasNonPrintable = false;
+                            for (char c : newText) {
+                                if (!isprint(c)) {
+                                    hasNonPrintable = true;
+                                    break;
+                                }
+                            }
+                            if (hasNonPrintable) {
+                                std::cout << "Text contains non-printable characters. Please enter again.\n";
+                                continue;
+                            }
+
+                            break;
+                        }
+
                         exercises.emplace_back(newTitle, newText);
                         modified = true;
                     } else {
-                        std::cout << "Are you sure you want to delete \"" << exercises[option - 1].title << "\"? (y/N): ";
+                        std::cout << "Are you sure you want to delete \"" << exercises[manageOption - 1].title << "\"? (y/N): ";
                         std::string response;
                         std::getline(std::cin, response);
                         if (response != "y" && response != "Y") {
                             continue;
                         }
-                        exercises.erase(exercises.begin() + option - 1);
+                        exercises.erase(exercises.begin() + manageOption - 1);
                         modified = true;
                     }
                 }
@@ -242,12 +272,14 @@ int main() {
                 ss << "Last Practiced Sentence: " << user->sentences.lastPracticedTitle << "\n";
                 ss << "- Time: " << user->sentences.lastPracticedRecord.timeInSeconds << "s\n";
                 ss << "- Accuracy: " << std::fixed << std::setprecision(2) << user->sentences.lastPracticedRecord.accuracy * 100.0 << "%\n";
+                ss << "- Speed: " << std::fixed << std::setprecision(2) << user->sentences.lastPracticedRecord.speed << " chars/s\n";
             }
             ss << "\nParagraphs: " << paragraphsPracticed << " / " << user->paragraphs.exercises.size() << "\n";
             if (user->paragraphs.practiced) {
                 ss << "Last Practiced Paragraph: " << user->paragraphs.lastPracticedTitle << "\n";
                 ss << "- Time: " << user->paragraphs.lastPracticedRecord.timeInSeconds << "s\n";
                 ss << "- Accuracy: " << std::fixed << std::setprecision(2) << user->paragraphs.lastPracticedRecord.accuracy * 100.0 << "%\n";
+                ss << "- Speed: " << std::fixed << std::setprecision(2) << user->paragraphs.lastPracticedRecord.speed << " chars/s\n";
             }
             showMessage(ss.str(), "STATISTICS");
         } else if (option == 3) {

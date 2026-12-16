@@ -18,7 +18,7 @@ bool enterPractice(Exercise &exercise) {
     while (true) {
         clearScreen();
         std::cout << termcolor::on_white << "PRACTICE" << termcolor::reset << "  "
-                  << termcolor::grey << "Press ESC to exit" << termcolor::reset << "\n\n";
+                  << termcolor::bright_grey << "Press ESC to exit" << termcolor::reset << "\n\n";
         assert(enteredText.size() <= text.size());
 
         if (started) {
@@ -36,6 +36,11 @@ bool enterPractice(Exercise &exercise) {
             std::cout << std::fixed << std::setprecision(2);
             std::cout << "Accuracy: " << (enteredText.empty() ? 1.0 : static_cast<double>(correctChars) / enteredText.size()) * 100.0 << "% ";
             std::cout << "(" << correctChars << "/" << enteredText.size() << ")\n";
+
+            // Display speed (characters per second)
+            auto timeInMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count();
+            double speed = (timeInMs > 0) ? (static_cast<double>(enteredText.size()) / timeInMs * 1000.0) : 0.0;
+            std::cout << "Speed: " << speed << " chars/s\n";
             
             // Display text
             std::cout << '\n';
@@ -53,7 +58,7 @@ bool enterPractice(Exercise &exercise) {
                 } else if (i == enteredText.size()) {
                     std::cout << termcolor::on_bright_white << text[i] << termcolor::reset;
                 } else {
-                    std::cout << termcolor::grey << text[i];
+                    std::cout << termcolor::bright_grey << text[i];
                 }
             }
 
@@ -65,50 +70,53 @@ bool enterPractice(Exercise &exercise) {
                 break;
             }
         } else {
-            std::cout << "\nPress any key to start...\n\n";
-            std::cout << termcolor::grey << text << termcolor::reset << "\n\n";
+            std::cout << "\n\nStart typing to begin...\n\n";
+            std::cout << termcolor::bright_grey << text << termcolor::reset << "\n\n";
             std::cout.flush();
         }
 
-        const Key key = readKey(50);
-        if (!started && key != keyTimeout) {
-            started = true;
-            startTime = std::chrono::steady_clock::now();
-        }
+        const Key key = readKey(100);
         if (isEscape(key)) {
             exitRawMode();
-            break;
+            return false;
         } else if (isBackspace(key)) {
             if (!enteredText.empty()) {
                 enteredText.pop_back();
             }
         } else {
-            if (isgraph(toChar(key)) || toChar(key) == ' ') enteredText += toChar(key);
-        }
-    }
-
-    if (enteredText.size() == text.size()) {
-        std::chrono::duration elapsedTime = std::chrono::steady_clock::now() - startTime;
-        size_t correctChars = 0;
-        for (size_t i = 0; i < enteredText.size(); i++) {
-            if (enteredText[i] == text[i]) {
-                correctChars++;
+            char c = toChar(key);
+            if (isprint(c)) {
+                if (!started) {
+                    started = true;
+                    startTime = std::chrono::steady_clock::now();
+                }
+                enteredText.push_back(c);
             }
         }
-        double accuracy = static_cast<double>(correctChars) / enteredText.size();
-        exercise.practiced = true;
-        exercise.lastRecord.timeInSeconds = std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count();
-        exercise.lastRecord.accuracy = accuracy;
-
-        std::stringstream ss;
-        ss << termcolor::green << "Practice completed!\n\n" << termcolor::reset;
-        ss << "Title: " << exercise.title << "\n";
-        ss << "Time: " << exercise.lastRecord.timeInSeconds << "s\n";
-        ss << "Accuracy: " << std::fixed << std::setprecision(2) << accuracy * 100.0 << "%\n";
-        showMessage(ss.str());
-
-        return true;
     }
 
-    return false;
+    std::chrono::duration elapsedTime = std::chrono::steady_clock::now() - startTime;
+    size_t correctChars = 0;
+    for (size_t i = 0; i < enteredText.size(); i++) {
+        if (enteredText[i] == text[i]) {
+            correctChars++;
+        }
+    }
+    exercise.practiced = true;
+    exercise.lastRecord.timeInSeconds = std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count();
+    exercise.lastRecord.accuracy = static_cast<double>(correctChars) / enteredText.size();
+    double timeInMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count();
+    exercise.lastRecord.speed = (timeInMs > 0) ? (static_cast<double>(enteredText.size()) / timeInMs * 1000.0) : 0.0;
+
+    return true;
+}
+
+void showPracticeResult(const Exercise &exercise) {
+    std::stringstream ss;
+    ss << "Practice Completed!\n\n";
+    ss << "Title: " << exercise.title << "\n";
+    ss << "Time: " << exercise.lastRecord.timeInSeconds << "s\n";
+    ss << "Accuracy: " << std::fixed << std::setprecision(2) << exercise.lastRecord.accuracy * 100.0 << "%\n";
+    ss << "Speed: " << std::fixed << std::setprecision(2) << exercise.lastRecord.speed << " chars/s\n";
+    showMessage(ss.str());
 }
