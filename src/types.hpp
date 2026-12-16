@@ -19,17 +19,22 @@ struct Exercise {
     Record lastRecord;
     
     Exercise() = default;
-    Exercise(std::string title, std::string text) : title(title), text(text) {}
+    Exercise(std::string title, std::string text) : title(std::move(title)), text(std::move(text)) {}
 };
 
-struct User {
-    std::string name;
-    std::vector<Exercise> sentences, paragraphs;
+struct ExerciseBank {
+    std::vector<Exercise> exercises;
     bool practiced = false;
     std::string lastPracticedTitle;
     Record lastPracticedRecord;
 };
 
+struct User {
+    std::string name;
+    ExerciseBank sentences, paragraphs;
+};
+
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Record, timeInSeconds, accuracy)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Exercise, title, text, practiced, lastRecord)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(User, name, sentences, paragraphs, practiced, lastPracticedTitle, lastPracticedRecord)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ExerciseBank, exercises, practiced, lastPracticedTitle, lastPracticedRecord)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(User, name, sentences, paragraphs)

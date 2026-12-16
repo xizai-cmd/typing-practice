@@ -73,10 +73,10 @@ User createUser(const std::string &name) {
     std::vector<std::string> defaultSentences = j.value("sentences", std::vector<std::string>{});
     std::vector<std::string> defaultParagraphs = j.value("paragraphs", std::vector<std::string>{});
     for (size_t i = 0; i < defaultSentences.size(); i++) {
-        user.sentences.emplace_back("Sentence " + std::to_string(i + 1), defaultSentences[i]);
+        user.sentences.exercises.emplace_back("Sentence " + std::to_string(i + 1), defaultSentences[i]);
     }
     for (size_t i = 0; i < defaultParagraphs.size(); i++) {
-        user.paragraphs.emplace_back("Paragraph " + std::to_string(i + 1), defaultParagraphs[i]);
+        user.paragraphs.exercises.emplace_back("Paragraph " + std::to_string(i + 1), defaultParagraphs[i]);
     }
     return user;
 }
