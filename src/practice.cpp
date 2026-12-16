@@ -22,8 +22,8 @@ bool enterPractice(Exercise &exercise) {
     bool started = false;
     while (true) {
         clearScreen();
-        std::cout << termcolor::on_white << "PRACTICE" << termcolor::reset << "  " << termcolor::bright_grey
-                  << "Press ESC to exit" << termcolor::reset << "\n\n";
+        std::cout << termcolor::on_white << termcolor::bright_grey << "PRACTICE" << termcolor::reset << "  "
+                  << termcolor::bright_grey << "Press ESC to exit" << termcolor::reset << "\n\n";
         assert(enteredText.size() <= text.size());
 
         if (started) {

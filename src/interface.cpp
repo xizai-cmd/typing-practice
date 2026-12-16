@@ -20,7 +20,7 @@ std::size_t readOption(const std::string &title, const std::vector<std::string> 
     std::size_t index = 0, page = 1, totalPages = (options.size() + PAGE_SIZE - 1) / PAGE_SIZE;
     while (true) {
         clearScreen();
-        std::cout << termcolor::on_white << title << termcolor::reset << "\n";
+        std::cout << termcolor::on_white << termcolor::bright_grey << title << termcolor::reset << "\n";
         std::cout << "Up/Down: Move    ";
         if (totalPages > 1) {
             std::cout << "Left/Right: Page    ";
@@ -103,7 +103,7 @@ std::size_t readOption(const std::string &title, const std::vector<std::string> 
 void showMessage(const std::string &message, const std::string &title) {
     clearScreen();
     if (!title.empty()) {
-        std::cout << termcolor::on_white << title << termcolor::reset << "\n\n";
+        std::cout << termcolor::on_white << termcolor::bright_grey << title << termcolor::reset << "\n\n";
     }
     std::cout << message << "\n";
     std::cout << termcolor::bright_grey << "Press any key to continue...\n" << termcolor::reset;
