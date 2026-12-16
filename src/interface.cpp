@@ -1,12 +1,23 @@
 #include "interface.hpp"
 #include "terminal.hpp"
+#include "types.hpp"
+
+#include <algorithm>
 #include <cctype>
+#include <cstddef>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#if defined(_WIN32) && !defined(NOMINMAX)
+#define NOMINMAX
+#endif
 #include <termcolor/termcolor.hpp>
 
-size_t readOption(const std::string &title, const std::vector<std::string> &options, 
-                  const std::vector<std::string> &descriptions, bool allowExit) {
+std::size_t readOption(const std::string &title, const std::vector<std::string> &options,
+                       const std::vector<std::string> &descriptions, bool allowExit) {
     enterRawMode();
-    size_t index = 0, page = 1, totalPages = (options.size() + PAGE_SIZE - 1) / PAGE_SIZE;
+    std::size_t index = 0, page = 1, totalPages = (options.size() + PAGE_SIZE - 1) / PAGE_SIZE;
     while (true) {
         clearScreen();
         std::cout << termcolor::on_white << title << termcolor::reset << "\n";
@@ -21,8 +32,8 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
         }
         std::cout << "\n\n";
 
-        size_t start = (page - 1) * PAGE_SIZE, end = std::min(start + PAGE_SIZE, options.size());
-        for (size_t i = start; i < end; i++) {
+        std::size_t start = (page - 1) * PAGE_SIZE, end = std::min(start + PAGE_SIZE, options.size());
+        for (std::size_t i = start; i < end; i++) {
             std::cout << termcolor::bright_grey << "[" << (i - start + 1) % 10 << "] " << termcolor::reset;
             if (i == index) {
                 std::cout << termcolor::on_yellow;
@@ -68,8 +79,8 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
                     index = options.size() - 1;
                 }
             }
-        } else if (isdigit(toChar(key))) {
-            const size_t offset = static_cast<size_t>((toChar(key) - '0' + 9) % 10);
+        } else if (std::isdigit(toChar(key))) {
+            const std::size_t offset = static_cast<std::size_t>((toChar(key) - '0' + 9) % 10);
 
             if (start + offset < end) {
                 exitRawMode();
@@ -85,11 +96,9 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
     }
 }
 
-size_t readOption(const std::string &title, const std::vector<std::string> &options, bool allowExit) {
+std::size_t readOption(const std::string &title, const std::vector<std::string> &options, bool allowExit) {
     return readOption(title, options, {}, allowExit);
 }
-
-
 
 void showMessage(const std::string &message, const std::string &title) {
     clearScreen();

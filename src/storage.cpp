@@ -1,14 +1,18 @@
 #include "storage.hpp"
-#include "types.hpp"
 #include "terminal.hpp"
+#include "types.hpp"
+
+#include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string>
 #include <thread>
 #include <vector>
-#include <string>
-#include <termcolor/termcolor.hpp>
+
 #include <nlohmann/json.hpp>
+#include <termcolor/termcolor.hpp>
 
 using json = nlohmann::json;
 using namespace std::chrono_literals;
@@ -16,9 +20,7 @@ using namespace std::chrono_literals;
 void loadSettings() {
     if (!std::filesystem::exists("data/settings.json")) {
         std::ofstream out("data/settings.json");
-        json j = {
-            {"page_size", PAGE_SIZE}
-        };
+        json j = {{"page_size", PAGE_SIZE}};
         out << j.dump(4);
         out.close();
         return;
@@ -26,11 +28,13 @@ void loadSettings() {
     std::ifstream in("data/settings.json");
     json j;
     in >> j;
-    size_t pageSize = j.value("page_size", PAGE_SIZE);
+    std::size_t pageSize = j.value("page_size", PAGE_SIZE);
     if (pageSize > 0 && pageSize <= 10) {
         PAGE_SIZE = pageSize;
     } else {
-        std::cout << termcolor::red << "Invalid page_size in settings.json. Using default value of " << PAGE_SIZE << ".\n" << termcolor::reset;
+        std::cout << termcolor::red << "Invalid page_size in settings.json. Using default value of " << PAGE_SIZE
+                  << ".\n"
+                  << termcolor::reset;
         enterRawMode();
         std::this_thread::sleep_for(2s);
         exitRawMode();
@@ -72,10 +76,10 @@ User createUser(const std::string &name) {
     in.close();
     std::vector<std::string> defaultSentences = j.value("sentences", std::vector<std::string>{});
     std::vector<std::string> defaultParagraphs = j.value("paragraphs", std::vector<std::string>{});
-    for (size_t i = 0; i < defaultSentences.size(); i++) {
+    for (std::size_t i = 0; i < defaultSentences.size(); i++) {
         user.sentences.exercises.emplace_back("Sentence " + std::to_string(i + 1), defaultSentences[i]);
     }
-    for (size_t i = 0; i < defaultParagraphs.size(); i++) {
+    for (std::size_t i = 0; i < defaultParagraphs.size(); i++) {
         user.paragraphs.exercises.emplace_back("Paragraph " + std::to_string(i + 1), defaultParagraphs[i]);
     }
     return user;

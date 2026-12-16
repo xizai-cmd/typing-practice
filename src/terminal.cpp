@@ -6,6 +6,9 @@
 #include <system_error>
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #else
 #include <cerrno>
@@ -259,8 +262,8 @@ void enterRawMode() {
         throwTerminalError("Get terminal input mode");
     }
 
-    const DWORD mode = inputMode.original & ~static_cast<DWORD>(
-        ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT | ENABLE_VIRTUAL_TERMINAL_INPUT);
+    const DWORD mode = inputMode.original & ~static_cast<DWORD>(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT |
+                                                                ENABLE_PROCESSED_INPUT | ENABLE_VIRTUAL_TERMINAL_INPUT);
     if (!SetConsoleMode(inputMode.handle, mode)) {
         throwTerminalError("Set terminal input mode");
     }

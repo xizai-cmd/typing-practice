@@ -1,9 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 
-using Key = uint32_t;
+using Key = std::uint32_t;
 
 void enterRawMode();
 void exitRawMode();

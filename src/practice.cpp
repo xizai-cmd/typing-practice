@@ -2,11 +2,16 @@
 #include "interface.hpp"
 #include "terminal.hpp"
 #include "types.hpp"
+
+#include <cassert>
+#include <cctype>
+#include <chrono>
+#include <cstddef>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
-#include <chrono>
-#include <cassert>
+#include <string>
+
 #include <termcolor/termcolor.hpp>
 
 bool enterPractice(Exercise &exercise) {
@@ -17,8 +22,8 @@ bool enterPractice(Exercise &exercise) {
     bool started = false;
     while (true) {
         clearScreen();
-        std::cout << termcolor::on_white << "PRACTICE" << termcolor::reset << "  "
-                  << termcolor::bright_grey << "Press ESC to exit" << termcolor::reset << "\n\n";
+        std::cout << termcolor::on_white << "PRACTICE" << termcolor::reset << "  " << termcolor::bright_grey
+                  << "Press ESC to exit" << termcolor::reset << "\n\n";
         assert(enteredText.size() <= text.size());
 
         if (started) {
@@ -27,24 +32,26 @@ bool enterPractice(Exercise &exercise) {
             std::cout << "Time: " << std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count() << "s\n";
 
             // Display accuracy
-            size_t correctChars = 0;
-            for (size_t i = 0; i < enteredText.size(); i++) {
+            std::size_t correctChars = 0;
+            for (std::size_t i = 0; i < enteredText.size(); i++) {
                 if (enteredText[i] == text[i]) {
                     correctChars++;
                 }
             }
+            const double length = static_cast<double>(enteredText.size());
+            const double accuracy = enteredText.empty() ? 1.0 : static_cast<double>(correctChars) / length;
             std::cout << std::fixed << std::setprecision(2);
-            std::cout << "Accuracy: " << (enteredText.empty() ? 1.0 : static_cast<double>(correctChars) / enteredText.size()) * 100.0 << "% ";
+            std::cout << "Accuracy: " << accuracy * 100.0 << "% ";
             std::cout << "(" << correctChars << "/" << enteredText.size() << ")\n";
 
             // Display speed (characters per second)
             auto timeInMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count();
-            double speed = (timeInMs > 0) ? (static_cast<double>(enteredText.size()) / timeInMs * 1000.0) : 0.0;
+            double speed = (timeInMs > 0) ? (length / static_cast<double>(timeInMs) * 1000.0) : 0.0;
             std::cout << "Speed: " << speed << " chars/s\n";
-            
+
             // Display text
             std::cout << '\n';
-            for (size_t i = 0; i < text.size(); i++) {
+            for (std::size_t i = 0; i < text.size(); i++) {
                 if (i < enteredText.size()) {
                     if (enteredText[i] == text[i]) {
                         std::cout << termcolor::green << text[i];
@@ -64,7 +71,7 @@ bool enterPractice(Exercise &exercise) {
 
             std::cout << termcolor::reset << "\n\n";
             std::cout.flush();
-            
+
             if (enteredText.size() == text.size()) {
                 exitRawMode();
                 break;
@@ -85,7 +92,7 @@ bool enterPractice(Exercise &exercise) {
             }
         } else {
             char c = toChar(key);
-            if (isprint(c)) {
+            if (std::isprint(static_cast<unsigned char>(c))) {
                 if (!started) {
                     started = true;
                     startTime = std::chrono::steady_clock::now();
@@ -96,17 +103,18 @@ bool enterPractice(Exercise &exercise) {
     }
 
     std::chrono::duration elapsedTime = std::chrono::steady_clock::now() - startTime;
-    size_t correctChars = 0;
-    for (size_t i = 0; i < enteredText.size(); i++) {
+    std::size_t correctChars = 0;
+    for (std::size_t i = 0; i < enteredText.size(); i++) {
         if (enteredText[i] == text[i]) {
             correctChars++;
         }
     }
     exercise.practiced = true;
     exercise.lastRecord.timeInSeconds = std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count();
-    exercise.lastRecord.accuracy = static_cast<double>(correctChars) / enteredText.size();
-    double timeInMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count();
-    exercise.lastRecord.speed = (timeInMs > 0) ? (static_cast<double>(enteredText.size()) / timeInMs * 1000.0) : 0.0;
+    const double length = static_cast<double>(enteredText.size());
+    exercise.lastRecord.accuracy = static_cast<double>(correctChars) / length;
+    auto timeInMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count();
+    exercise.lastRecord.speed = (timeInMs > 0) ? (length / static_cast<double>(timeInMs) * 1000.0) : 0.0;
 
     return true;
 }

@@ -1,11 +1,13 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
+
 #include <nlohmann/json.hpp>
 
-inline size_t PAGE_SIZE = 5;
+inline std::size_t PAGE_SIZE = 5;
 
 struct Record {
     long long timeInSeconds = 0;
@@ -18,7 +20,7 @@ struct Exercise {
     std::string text;
     bool practiced = false;
     Record lastRecord;
-    
+
     Exercise() = default;
     Exercise(std::string title, std::string text) : title(std::move(title)), text(std::move(text)) {}
 };

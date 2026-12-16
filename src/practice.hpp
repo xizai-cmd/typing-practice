@@ -1,6 +1,6 @@
 #pragma once
 
-#include "types.hpp"
+struct Exercise;
 
 bool enterPractice(Exercise &exercise);
 
