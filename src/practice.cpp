@@ -63,7 +63,7 @@ bool enterPractice(Exercise &exercise) {
                         }
                     }
                 } else if (i == enteredText.size()) {
-                    std::cout << termcolor::on_bright_white << text[i] << termcolor::reset;
+                    std::cout << termcolor::on_bright_white << termcolor::bright_grey << text[i] << termcolor::reset;
                 } else {
                     std::cout << termcolor::bright_grey << text[i];
                 }
