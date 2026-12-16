@@ -174,6 +174,7 @@ int main() {
                 }
                 return;
             } else if (option == 3) {
+                bool modified = false;
                 while (true) {
                     std::vector<std::string> options = {"ADD"};
                     for (size_t i = 0; i < exercises.size(); i++) {
@@ -191,6 +192,7 @@ int main() {
                         std::string newText;
                         std::getline(std::cin, newText);
                         exercises.emplace_back(newTitle, newText);
+                        modified = true;
                     } else {
                         std::cout << "Are you sure you want to delete \"" << exercises[option - 1].title << "\"? (y/N): ";
                         std::string response;
@@ -199,9 +201,12 @@ int main() {
                             continue;
                         }
                         exercises.erase(exercises.begin() + option - 1);
+                        modified = true;
                     }
                 }
-                saveUsers(users);
+                if (modified) {
+                    saveUsers(users);
+                }
             } else if (option == exitOption) {
                 return;
             }
@@ -224,7 +229,6 @@ int main() {
                 if (p.practiced) paragraphsPracticed++;
             }
             std::stringstream ss;
-            ss << termcolor::colorize << termcolor::on_white << "STATISTICS" << termcolor::reset << "\n\n";
             ss << "User: " << user->name << "\n\n";
             ss << "Sentences: " << sentencesPracticed << " / " << user->sentences.size() << "\n";
             ss << "Paragraphs: " << paragraphsPracticed << " / " << user->paragraphs.size() << "\n\n";
@@ -235,7 +239,7 @@ int main() {
             } else {
                 ss << "No practice records yet.\n";
             }
-            showMessage(ss.str());
+            showMessage(ss.str(), "STATISTICS");
         } else if (option == 3) {
             break;
         }

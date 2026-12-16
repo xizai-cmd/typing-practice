@@ -11,4 +11,4 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
                   const std::vector<std::string> &descriptions, bool allowExit = true);
 size_t readOption(const std::string &title, const std::vector<std::string> &options, bool allowExit = true);
 
-void showMessage(const std::string &message);
+void showMessage(const std::string &message, const std::string &title = "");

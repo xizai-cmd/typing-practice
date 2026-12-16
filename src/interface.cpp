@@ -78,8 +78,11 @@ size_t readOption(const std::string &title, const std::vector<std::string> &opti
     return readOption(title, options, {}, allowExit);
 }
 
-void showMessage(const std::string &message) {
+void showMessage(const std::string &message, const std::string &title) {
     clearScreen();
+    if (!title.empty()) {
+        std::cout << termcolor::on_white << title << termcolor::reset << "\n\n";
+    }
     std::cout << message << "\n";
     std::cout << termcolor::grey << "Press any key to continue...\n" << termcolor::reset;
     std::cout.flush();
